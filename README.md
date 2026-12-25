@@ -13,3 +13,7 @@ Classic and Trainer share a $10,000 bankroll. Practice has unlimited chips withi
 The dealer peeks for a natural before player actions, after the insurance decision when applicable. Insurance costs half the main bet and pays 2:1. Late surrender returns half. Equal ten-value cards can split. Split aces receive one additional card each, with no resplitting aces. Split 21 pays even money. The shoe reshuffles between hands at 75% penetration or when fewer than 18 cards remain.
 
 The assistant uses total-dependent basic strategy with separate pair, soft, hard and surrender decisions. It ignores hidden cards and does not count cards or optimize for the exact remaining shoe. Accuracy measures agreement with the assistant. Settings changes to rules take effect at the next betting phase. Fullscreen depends on browser support.
+
+## Table voices
+
+Settings → Audio has separate Dealer voice and Player voice switches. Both start enabled, follow master volume and mute, and use the browser's English text-to-speech voices. Voice quality and availability vary by device. Some system voices require a connection. With one voice the two roles use different pitch and pacing. The game remains playable without speech support.

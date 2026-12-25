@@ -18,6 +18,8 @@ export const defaults = {
   chip: true,
   result: true,
   ambient: false,
+  dealerVoice: true,
+  playerVoice: true,
   mute: false,
   best: true,
   explain: true,
@@ -45,7 +47,8 @@ export function fresh(balance = 10000) {
 export function load() {
   try {
     let s = JSON.parse(localStorage.velvet21);
-    if (s?.version === 1) return s;
+    if (s?.version === 1)
+      return { ...s, settings: { ...defaults, ...s.settings } };
   } catch {}
   return {
     version: 1,

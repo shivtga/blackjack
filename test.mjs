@@ -121,3 +121,59 @@ test("trainer always offers a legal action across two-card hands and rules", () 
                 }
           }
 });
+
+import { tableSpeech, dealerLine } from "./speech.js";
+
+test("spoken prompts follow the visible hand and outcome", () => {
+  const s = round([1, 6, 7, 10, 10]);
+  assert.equal(dealerLine(s), "Soft 18.");
+  act(s, "Stand");
+  assert.equal(dealerLine(s), "");
+  while (s.phase === "dealer") dealerStep(s);
+  assert.equal(dealerLine(s), "Dealer busts. You win.");
+  assert.match(dealerLine(round([9, 1, 7, 10])), /Insurance/);
+});
+
+test("voice selection, interruption, independent switches and mute", () => {
+  const s = round([8, 6, 7, 10]);
+  const lines = [];
+  const synth = {
+    getVoices: () => [
+      { name: "One", lang: "en-US" },
+      { name: "Two", lang: "en-US" },
+    ],
+    speak: (line) => lines.push(line),
+    cancel: () => {
+      lines.length = 0;
+    },
+  };
+  const voice = tableSpeech(
+    s.settings,
+    synth,
+    class {
+      constructor(text) {
+        this.text = text;
+      }
+    },
+  );
+  voice.turn(s, "Hit");
+  assert.deepEqual(
+    lines.map((l) => l.voice.name),
+    ["Two", "One"],
+  );
+  assert.equal(lines[0].volume, s.settings.volume / 100);
+  s.settings.playerVoice = false;
+  voice.turn(s, "Hit");
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].text, "15.");
+  s.settings.dealerVoice = false;
+  s.settings.playerVoice = true;
+  voice.turn(s, "Double");
+  assert.equal(lines.length, 1);
+  assert.match(lines[0].text, /double/i);
+  s.settings.mute = true;
+  voice.turn(s, "Stand");
+  assert.equal(lines.length, 0);
+  s.settings.mute = false;
+  tableSpeech(s.settings, null, null).turn(s, "Hit");
+});

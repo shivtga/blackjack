@@ -1,3 +1,4 @@
+import { tableSpeech } from "./speech.js";
 import { sound as playSound } from "./audio.js";
 import { snapshot, animateTable } from "./motion.js";
 import { load, save, defaults, fresh } from "./storage.js";
@@ -26,6 +27,8 @@ let prefs = s.settings,
       : wager(s)),
   timer,
   feedback = "";
+const speech = tableSpeech(prefs);
+window.addEventListener("pagehide", speech.stop);
 const dollars = (n) =>
   n === Infinity
     ? "∞"
@@ -249,8 +252,10 @@ function render(action) {
   if (s.phase === "dealer")
     timer = setTimeout(() => {
       dealerStep(s);
-      if (s.phase === "result")
+      if (s.phase === "result") {
         sound(s.net > 0 ? "win" : s.net < 0 ? "loss" : "push");
+        speech.turn(s);
+      }
       render();
     }, delay() + 150);
   if (focused && !modal.open)
@@ -283,6 +288,8 @@ const groups = {
   },
   Audio: {
     volume: "Master volume",
+    dealerVoice: "Dealer voice",
+    playerVoice: "Player voice",
     cards: "Card and table sounds",
     chip: "Chip sounds",
     result: "Round result sounds",
@@ -342,7 +349,7 @@ function page(name) {
                         k +
                         '" ' +
                         (typeof v === "boolean"
-                          ? 'type="checkbox" ' + (v ? "checked" : "")
+                          ? 'type="checkbox" ' + (v ? "checked" : "") + ">"
                           : 'type="' +
                             (k === "volume" ? "range" : "number") +
                             '" value="' +
@@ -451,6 +458,8 @@ modal.onchange = (e) => {
     return;
   }
   prefs[k] = v;
+  if (["dealerVoice", "playerVoice", "mute", "volume"].includes(k))
+    speech.stop();
   clamp();
   sound();
   render();
@@ -469,6 +478,7 @@ function click(a) {
     ).catch(() => alert("Fullscreen unavailable in this browser."));
   if (modal.open) {
     if (!confirm(a + "?")) return;
+    speech.stop();
     if (a === "Reset balance") {
       initial = s.cash = 10000;
       s.stats.history.push(initial);
@@ -485,12 +495,14 @@ function click(a) {
     }
     page("Settings");
   } else if (["Muted", "Sound"].includes(a)) {
+    speech.stop();
     prefs.mute = !prefs.mute;
     sound();
   } else if (["Classic", "Trainer", "Practice"].includes(a)) {
     s.mode = a;
     clamp();
   } else if (a === "New round") {
+    speech.stop();
     s.phase = "bet";
     feedback = "";
     s.bets = [];
@@ -501,8 +513,10 @@ function click(a) {
     if (a === "Repeat") s.bets = [s.last];
     if (a === "Double Bet") s.bets.push(b);
     if (a === "All-In") s.bets = [Math.floor(max)];
-    if (a === "Deal") deal(s);
-    else
+    if (a === "Deal") {
+      deal(s);
+      speech.turn(s, a);
+    } else
       sound(["Undo", "Clear"].includes(a) ? "remove" : +a ? "chip" : "stack");
   } else if (legal(s).includes(a)) {
     feedback = "";
@@ -513,6 +527,7 @@ function click(a) {
       else if (prefs.feedback) feedback = "Previous best move · " + best;
     }
     act(s, a);
+    speech.turn(s, a);
     if (["Double", "Split", "Insure"].includes(a)) sound("stack");
     if (["Stand", "Surrender", "Decline"].includes(a)) sound("tap");
   }
