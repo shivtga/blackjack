@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Velvet 21 • Blackjack</title>
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <header>
+      <h1><span>♠</span> Velvet <em>21</em></h1>
+      <nav></nav>
+      <aside></aside>
+    </header>
+    <main>
+      <div id="limits"></div>
+      <div class="shoe"></div>
+      <div id="dealer"></div>
+      <svg
+        class="mark"
+        viewBox="0 0 640 170"
+        aria-label="Blackjack table rules"
+      >
+        <defs>
+          <path id="arch" d="M45 90 Q320 -7 595 90" />
+          <path id="lower" d="M20 89 Q320 232 620 89" />
+        </defs>
+        <g fill="none" stroke="currentColor">
+          <path d="M30 90 Q320 195 610 90 M19 96 Q320 254 621 96" />
+          <path d="M95 78h76m298 0h76" />
+        </g>
+        <text font-size="44" letter-spacing="6" font-weight="bold">
+          <textPath href="#arch" startOffset="50%">BLACKJACK</textPath>
+        </text>
+        <text
+          y="85"
+          x="320"
+          font-size="21"
+          letter-spacing="4"
+          id="payout"
+        ></text>
+        <text y="113" x="320" class="sub">DEALER STANDS ON SOFT 17</text>
+        <text class="sub" letter-spacing="4">
+          <textPath href="#lower" startOffset="50%">
+            INSURANCE PAYS 2 TO 1
+          </textPath>
+        </text>
+        <text x="183" y="84">♦</text>
+        <text x="457" y="84">♦</text>
+      </svg>
+      <div id="player"></div>
+      <div id="coach"></div>
+      <div role="status" id="notice"></div>
+      <div class="rail"></div>
+      <div id="ledger"></div>
+    </main>
+    <footer></footer>
+    <dialog></dialog>
+    <script type="module" src="ui.js"></script>
+  </body>
+</html>
