@@ -1,3 +1,5 @@
+import { sound as playSound } from "./audio.js";
+import { snapshot, animateTable } from "./motion.js";
 import { load, save, defaults, fresh } from "./storage.js";
 import {
   deal,
@@ -23,10 +25,7 @@ let prefs = s.settings,
       ? 0
       : wager(s)),
   timer,
-  feedback = "",
-  audio,
-  gain,
-  ambient;
+  feedback = "";
 const dollars = (n) =>
   n === Infinity
     ? "∞"
@@ -103,7 +102,11 @@ function accuracy() {
 }
 const delay = () =>
   prefs.reduce ? 10 : { Fast: 240, Normal: 560, Slow: 950 }[prefs.speed];
-function render() {
+function render(action) {
+  const before = snapshot(action);
+  const reduced =
+    prefs.reduce || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = reduced ? 0 : delay() * 0.74;
   const focused = document.activeElement.dataset.a;
   clearTimeout(timer);
   let betting = s.phase === "bet",
@@ -132,7 +135,7 @@ function render() {
     "--back",
     { Sapphire: "#112f59", Ruby: "#81152d", Onyx: "#202020" }[prefs.back],
   );
-  css.setProperty("--time", prefs.reduce ? "0ms" : delay() * 0.65 + "ms");
+  css.setProperty("--time", duration + "ms");
   $("nav").innerHTML = ["Classic", "Trainer", "Practice"]
     .map((m) =>
       btn(m, m, m === s.mode ? "selected" : "", active && m !== s.mode),
@@ -155,20 +158,21 @@ function render() {
   $("#dealer").innerHTML =
     cards(dealer, hide, previous.dealer) +
     "<small>Dealer " +
-    (betting ? "" : " · " + score(hide ? dealer.slice(0, 1) : dealer).n) +
+    (betting
+      ? ""
+      : '<b class="total">' +
+        score(hide ? dealer.slice(0, 1) : dealer).n +
+        "</b>") +
     "</small>";
   $("#player").innerHTML = betting
     ? `<div class="circle"></div><div class="circle center">${b ? chip([...chips].reverse().find((x) => x <= b) || 1) : "BET"}<small>${dollars(b)}</small></div><div class="circle"></div>`
     : s.hands
         .map(
           (h, i) =>
-            `<section class="${i === s.i && hide ? "current" : ""}">${cards(h.cards, false, previous.hands[i])}<small>${score(h.cards).n} · ${end ? h.label + " " + signed(h.net) : dollars(h.bet)}</small></section>`,
+            `<section class="${i === s.i && hide ? "current" : ""}">${cards(h.cards, false, previous.hands[i])}<small><b class="total">${score(h.cards).n}</b> ${end ? h.label + " " + signed(h.net) : dollars(h.bet)}</small></section>`,
         )
         .join("");
-  $("#player").classList.toggle(
-    "splitting",
-    s.hands.length > previous.hands.length && s.hands.length > 1,
-  );
+
   previous = {
     phase: s.phase,
     dealer: hide ? [dealer[0], -1] : [...dealer],
@@ -241,10 +245,12 @@ function render() {
             ),
           )
           .join("");
+  animateTable(before, duration, sound);
   if (s.phase === "dealer")
     timer = setTimeout(() => {
       dealerStep(s);
-      sound(s.phase === "result" ? (s.net >= 0 ? "win" : "loss") : "cards");
+      if (s.phase === "result")
+        sound(s.net > 0 ? "win" : s.net < 0 ? "loss" : "push");
       render();
     }, delay() + 150);
   if (focused && !modal.open)
@@ -253,44 +259,8 @@ function render() {
       ?.focus({ preventScroll: true });
   save(s);
 }
-function sound(type) {
-  if (!window.AudioContext) return;
-  if (!audio) {
-    audio = new AudioContext();
-    gain = audio.createGain();
-    gain.connect(audio.destination);
-    let buf = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate),
-      data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    let src = audio.createBufferSource(),
-      filter = audio.createBiquadFilter();
-    src.buffer = buf;
-    src.loop = true;
-    filter.frequency.value = 420;
-    ambient = audio.createGain();
-    src.connect(filter).connect(ambient).connect(gain);
-    src.start();
-  }
-  gain.gain.value = prefs.mute ? 0 : prefs.volume / 100;
-  ambient.gain.value = prefs.ambient ? 0.18 : 0;
-  if (!type || !prefs[["win", "loss"].includes(type) ? "result" : type]) return;
-  let osc = audio.createOscillator(),
-    g = audio.createGain(),
-    t = audio.currentTime;
-  osc.type = type === "cards" ? "triangle" : "sine";
-  osc.frequency.value = { chip: 1800, cards: 500, win: 520, loss: 270 }[type];
-  osc.frequency.exponentialRampToValueAtTime(
-    type === "win" ? 950 : 100,
-    t + 0.25,
-  );
-  g.gain.value = 0.22;
-  g.gain.exponentialRampToValueAtTime(
-    0.001,
-    t + (type === "chip" ? 0.08 : type === "cards" ? 0.16 : 0.5),
-  );
-  osc.connect(g).connect(gain);
-  osc.start();
-  osc.stop(t + 0.51);
+function sound(type, wait) {
+  playSound(prefs, type, wait);
 }
 const groups = {
   "Table rules": {
@@ -313,9 +283,9 @@ const groups = {
   },
   Audio: {
     volume: "Master volume",
-    cards: "Deal sounds",
+    cards: "Card and table sounds",
     chip: "Chip sounds",
-    result: "Win and loss sounds",
+    result: "Round result sounds",
     ambient: "Ambient casino",
     mute: "Mute",
   },
@@ -532,7 +502,8 @@ function click(a) {
     if (a === "Double Bet") s.bets.push(b);
     if (a === "All-In") s.bets = [Math.floor(max)];
     if (a === "Deal") deal(s);
-    sound(a === "Deal" ? "cards" : "chip");
+    else
+      sound(["Undo", "Clear"].includes(a) ? "remove" : +a ? "chip" : "stack");
   } else if (legal(s).includes(a)) {
     feedback = "";
     if (s.mode !== "Classic") {
@@ -542,9 +513,10 @@ function click(a) {
       else if (prefs.feedback) feedback = "Previous best move · " + best;
     }
     act(s, a);
-    sound("cards");
+    if (["Double", "Split", "Insure"].includes(a)) sound("stack");
+    if (["Stand", "Surrender", "Decline"].includes(a)) sound("tap");
   }
-  render();
+  render(a);
 }
 document.onclick = (e) => {
   let b = e.target.closest("button");

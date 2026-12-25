@@ -235,16 +235,6 @@ small {
 }
 .card {
   margin-right: calc(var(--size) * -0.4);
-  animation: deal var(--time) ease-out backwards;
-  animation-delay: calc(var(--i) * var(--time) * 0.3);
-}
-@keyframes deal {
-  from {
-    opacity: 0;
-    translate: 25vw -15vh;
-    rotate: 18deg;
-    transform: rotateY(90deg);
-  }
 }
 .face {
   display: grid;
@@ -468,12 +458,6 @@ footer {
 .center .chip {
   --chip: min(10vh, 10vw);
   filter: drop-shadow(0 3px #222) drop-shadow(0 4px var(--color));
-  animation: stack var(--time);
-}
-@keyframes stack {
-  from {
-    translate: -20vw 27vh;
-  }
 }
 .tools {
   gap: 4px;
@@ -821,14 +805,6 @@ dialog button {
 [data-phase="result"] .mark {
   opacity: 0.28;
 }
-#player.splitting section {
-  animation: spread var(--time);
-}
-@keyframes spread {
-  from {
-    translate: -8% 0;
-  }
-}
 main:after {
   content: "";
   position: absolute;
@@ -963,17 +939,6 @@ main:after {
     bottom: -27%;
   }
 }
-.card.still {
-  animation: none;
-}
-.card.flip {
-  animation: turn var(--time) ease-out;
-}
-@keyframes turn {
-  from {
-    transform: perspective(400px) rotateY(-95deg);
-  }
-}
 .pips {
   display: flex;
   flex-direction: column;
@@ -999,4 +964,206 @@ main:after {
 button:focus-visible {
   outline: 3px solid #f6cf71;
   outline-offset: 2px;
+}
+
+/* Readable totals at table distance */
+body {
+  font-size: 16px;
+}
+#limits,
+#ledger {
+  font-size: 13px;
+}
+#ledger b,
+#limits b {
+  font-size: 18px;
+}
+strong {
+  font-size: 21px;
+}
+small {
+  font-size: 15px;
+  background: #071714ee;
+  border: 1px solid #dbc08170;
+  letter-spacing: 0.6px;
+  padding: 5px 13px;
+  border-radius: 30px;
+}
+.total {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  font:
+    bold 25px/1.1 Arial,
+    sans-serif;
+  color: #fff;
+  padding: 2px 8px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+#dealer .total {
+  margin-left: 6px;
+  border-left: 1px solid #ffffff45;
+}
+#player .total {
+  margin-right: 6px;
+  border-right: 1px solid #ffffff45;
+}
+.current small {
+  border-color: var(--gold);
+  box-shadow: 0 3px 12px #0005;
+}
+.current .total {
+  color: var(--gold);
+}
+.center small {
+  font-size: 19px;
+}
+.action,
+.gold {
+  font-size: 20px;
+}
+#notice b {
+  font-size: 28px;
+}
+#coach b {
+  font-size: 23px;
+}
+.mark {
+  transition: opacity var(--time) ease;
+}
+@media (min-width: 1200px) {
+  .tools button {
+    font-size: 15px;
+  }
+  #player {
+    --size: min(9vw, 14cqh);
+  }
+  #dealer .cards {
+    --size: min(9vw, 14cqh);
+  }
+  #dealer small {
+    left: calc(50% + min(10vw, 16cqh));
+  }
+}
+@media (max-width: 1130px) {
+  nav button {
+    font-size: 14px;
+  }
+  strong {
+    font-size: 16px;
+  }
+  .tools button {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 940px) {
+  #dealer small {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    margin-top: 5px;
+  }
+  #dealer:has(.card:nth-child(3)) small {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+  }
+  #dealer {
+    top: 2%;
+  }
+  #dealer .cards {
+    --size: min(15vw, 11cqh, 9vh);
+  }
+  main {
+    container-type: size;
+  }
+  #coach {
+    top: 28%;
+    font-size: 14px;
+    padding: 7px;
+  }
+  #coach b {
+    font-size: 18px;
+  }
+  #notice b {
+    font-size: 21px;
+  }
+  #notice {
+    font-size: 14px;
+  }
+  .total {
+    font-size: 21px;
+  }
+  small {
+    font-size: 14px;
+    padding: 4px 9px;
+  }
+  #limits {
+    font-size: 10px;
+  }
+  #limits b {
+    font-size: 13px;
+  }
+  .action {
+    font-size: 16px;
+  }
+  .center small {
+    font-size: 16px;
+  }
+  #player:has(section:nth-child(3)) small {
+    font-size: 12px;
+    white-space: normal;
+  }
+  #player:has(section:nth-child(3)) .total {
+    display: block;
+    border: 0;
+    margin: 0;
+  }
+}
+@media (max-width: 550px) {
+  #ledger {
+    font-size: 11px;
+  }
+  #ledger b {
+    font-size: 15px;
+  }
+  .tools button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  strong {
+    font-size: 14px;
+  }
+  .gold {
+    font-size: 16px;
+  }
+  .action {
+    font-size: clamp(12px, 3.6vw, 16px);
+  }
+  #coach {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  #player:has(section:nth-child(3)) small {
+    padding: 3px;
+    font-size: 11px;
+  }
+  #player section {
+    max-width: 46vw;
+  }
+  #player section small {
+    white-space: normal;
+  }
+  .total {
+    font-size: 20px;
+  }
+  #notice {
+    top: 52%;
+  }
+  #limits {
+    left: 2%;
+    letter-spacing: 0;
+  }
 }
